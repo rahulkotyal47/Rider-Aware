@@ -51,3 +51,14 @@ az storage blob upload-batch --account-name <name> -d '$web' -s presentation/vid
 ```
 
 The site is public to anyone with the link. Remove everything with `az group delete -n rider-aware-rg`.
+
+### Vercel
+
+Vercel's free plan rejects files over 100 MB, so the videos stay on the Azure site and Vercel redirects to them:
+
+```
+VIDEO_BASE=https://<account>.z29.web.core.windows.net node dashboard/tools/export_static.js
+cd dist && npx vercel link --yes --project rider-aware && npx vercel deploy --prod --yes
+```
+
+`vercel link` writes `.env.local` and `.vercel/` into `dist/`; neither is served.

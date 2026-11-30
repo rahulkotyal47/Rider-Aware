@@ -2,6 +2,7 @@
 // (for example an Azure Storage static website).
 //
 //   node dashboard/tools/export_static.js      -> writes dist/ (gitignored)
+//   VIDEO_BASE=https://<video host> node ...   -> also writes dist/vercel.json redirecting videos there
 //
 // dist/ holds the page, the API responses as JSON and the small result files.
 // The large videos are not copied: upload media/runs/ and
@@ -24,4 +25,11 @@ for (const c of data.confusion) { copy(c.image); copy(c.csv); }
 copy(path.dirname(data.report));
 copy('presentation/website');
 write('404.html', '<!doctype html><meta charset="utf-8"><title>Not found</title><p>Not found. <a href="/">Back to the dashboard</a></p>');
+// Vercel: the large videos stay on another host (VIDEO_BASE, e.g. the Azure static site);
+// requests for them are redirected there, so the deployment itself stays small.
+if (process.env.VIDEO_BASE) {
+  const base = process.env.VIDEO_BASE.replace(/\/$/, '');
+  write('vercel.json', JSON.stringify({ redirects: ['media', 'presentation/videos'].map(p => ({
+    source: `/file/${p}/:path*`, destination: `${base}/file/${p}/:path*`, permanent: false })) }, null, 2));
+}
 console.log(`dist written: ${data.runs.length} runs, ${data.confusion.length} confusion matrices`);
