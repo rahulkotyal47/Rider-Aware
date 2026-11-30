@@ -51,17 +51,25 @@ function files(dir, exts) { try { return fs.readdirSync(dir).filter(n => exts.in
 function payload() {
   const runs = csv('per_run_metrics.csv').flatMap(row => {
     const { simulator: sim, condition: cond, scenario, seed } = row;
-    if (!['SUMO', 'CARLA'].includes(sim) || !['existing', 'proposed'].includes(cond) || !['urban', 'intersection'].includes(scenario)) return [];
+    // run explorer shows CARLA runs only (they have camera video and screenshots)
+    if (sim !== 'CARLA' || !['existing', 'proposed'].includes(cond) || !['urban', 'intersection'].includes(scenario)) return [];
     const seedNum = Number(seed); if (!Number.isInteger(seedNum)) return [];
     const folder = path.join(RESULTS, sim, `${cond}_model`, scenario, `seed${seedNum}`);
-    return [{ ...row, seed: seedNum, screenshots: files(path.join(folder, 'screenshots'), ['.jpg', '.jpeg', '.png']), videos: files(folder, ['.mp4', '.webm']) }];
+    // simulation.mp4 is written with the mp4v codec, which browsers cannot play; serve the H.264 copy
+    // made by dashboard/tools/make_web_videos.py, and the side-by-side comparison for the same seed.
+    const web = path.join(ROOT, 'media', 'runs', 'CARLA', `${cond}_model`, scenario, `seed${seedNum}.mp4`);
+    const cmp = path.join(ROOT, 'presentation', 'videos', 'full_runs', scenario, `${scenario}_seed${seedNum}_existing_vs_proposed.mp4`);
+    const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
+    return [{ ...row, seed: seedNum, screenshots: files(path.join(folder, 'screenshots'), ['.jpg', '.jpeg', '.png']),
+      videos: fs.existsSync(web) ? [rel(web)] : [], comparison: fs.existsSync(cmp) ? rel(cmp) : null,
+      rawVideo: fs.existsSync(path.join(folder, 'simulation.mp4')) }];
   });
   const confusion = [];
   for (const sim of ['SUMO', 'CARLA']) for (const scenario of ['urban', 'intersection']) for (const condition of ['existing', 'proposed']) {
     const stem = `${sim}_${scenario}_${condition}`, image = path.join(ANALYSIS, 'confusion_matrices', `${stem}.png`);
     if (fs.existsSync(image)) confusion.push({ simulator: sim, scenario, condition, image: path.relative(ROOT, image).split(path.sep).join('/'), csv: path.relative(ROOT, path.join(ANALYSIS, 'confusion_matrices', `${stem}.csv`)).split(path.sep).join('/') });
   }
-  return { comparison: csv('comparison_summary.csv'), planning: multiCsv('path_planning_metrics.csv'), style: multiCsv('riding_style_metrics.csv'), runtime: multiCsv('computational_metrics.csv'), benchmark: multiCsv('computational_metrics_sumo_benchmark.csv'), detection: csv('detection_metrics.csv'), runs, confusion, report: 'simulation_results/comparative_analysis/report_page/index.html' };
+  return { totalRuns: csv('per_run_metrics.csv').length, comparison: csv('comparison_summary.csv'), planning: multiCsv('path_planning_metrics.csv'), style: multiCsv('riding_style_metrics.csv'), runtime: multiCsv('computational_metrics.csv'), benchmark: multiCsv('computational_metrics_sumo_benchmark.csv'), runs, confusion, report: 'simulation_results/comparative_analysis/report_page/index.html' };
 }
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.csv': 'text/csv; charset=utf-8', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 const server = http.createServer((req, res) => {
@@ -77,7 +85,20 @@ const server = http.createServer((req, res) => {
   const requested = url === '/' ? '/dashboard/index.html' : url.startsWith('/file/') ? url.slice(5) : `/dashboard${url}`;
   const target = path.resolve(ROOT, `.${requested}`);
   if (target !== ROOT && !target.startsWith(ROOT + path.sep)) { res.writeHead(404).end('Not found'); return; }
-  fs.readFile(target, (err, body) => { if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('File unavailable'); return; } res.writeHead(200, { 'Content-Type': types[path.extname(target).toLowerCase()] || 'application/octet-stream', 'Content-Length': body.length }); res.end(body); });
+  const type = types[path.extname(target).toLowerCase()] || 'application/octet-stream';
+  fs.stat(target, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('File unavailable'); return; }
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range && (range[1] || range[2])) {
+      let start = range[1] ? Number(range[1]) : st.size - Number(range[2]), end = range[1] && range[2] ? Number(range[2]) : st.size - 1;
+      start = Math.max(0, start); end = Math.min(end, st.size - 1);
+      if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }).end(); return; }
+      res.writeHead(206, { 'Content-Type': type, 'Content-Length': end - start + 1, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes' });
+      fs.createReadStream(target, { start, end }).pipe(res); return;
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes' });
+    fs.createReadStream(target).pipe(res);
+  });
 });
 const PORT = Number(process.env.PORT || 8000);
 if (require.main === module) server.listen(PORT, '127.0.0.1', () => console.log(`Simulation dashboard: http://127.0.0.1:${PORT}`));
