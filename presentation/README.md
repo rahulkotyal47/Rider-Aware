@@ -5,6 +5,7 @@ Everything here is built from the results in `simulation_results/`. Nothing is t
 | Folder | What it holds |
 |---|---|
 | `slides/Comparative_Results.pptx` | 18-slide deck: 16 main slides and 2 backup slides (likely questions and the full metrics table). Speaker notes are on every slide. Slide 6 has the comparison video embedded. |
+| `slides/Comparative_Results_12.pptx` | 12-slide version for a short talk: title, 10 content slides, thank you. Built by `_build/build_deck_12.js`. |
 | `website/index.html` | Interactive results site. Double-click it to open it offline in a browser. Fonts load from the internet and fall back to system fonts when offline. |
 | `videos/highlights/` | Two 35 s side-by-side clips (existing on the left, proposed on the right), CARLA seed 31: `intersection` and `urban`. |
 | `videos/full_runs/` | Full-length side-by-side videos for every CARLA pair: seeds 31–35, intersection and urban. Not committed to git (683 MB); rebuild with `_build/make_videos.py`. |
