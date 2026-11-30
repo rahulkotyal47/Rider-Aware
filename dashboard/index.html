@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f5"><title>Rider-aware planning — Simulation research dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="#overview"><span class="brand-icon">R</span><span>Rider-aware<br>planning</span></a>
+      <div class="rail-label">WORKSPACE</div>
+      <nav aria-label="Dashboard sections">
+        <a class="nav-link active" href="#overview"><span>01</span> Overview</a>
+        <a class="nav-link" href="#explorer"><span>02</span> Run explorer</a>
+        <a class="nav-link" href="#models"><span>03</span> Model performance</a>
+        <a class="nav-link" href="#planner"><span>04</span> Planner comparison</a>
+        <a class="nav-link" href="#runtime"><span>05</span> Runtime & methods</a>
+      </nav>
+      <div class="rail-bottom"><span class="live-dot"></span> LOCAL RESEARCH DEMO<br><small>Simulation data · read only</small></div>
+    </aside>
+    <main>
+      <header class="topbar"><div class="crumb">PROJECTS <span>/</span> FINAL YEAR PROJECT</div><a id="report-link" class="report-link" href="#" target="_blank" rel="noreferrer">Open full research report <span>↗</span></a></header>
+      <div id="load-state" class="load-state">Loading experiment data…</div>
+      <div id="app" hidden>
+        <section id="overview" class="hero section-anchor">
+          <div class="eyebrow"><span class="live-dot"></span> SIMULATION RESEARCH DASHBOARD <span class="pill">ACADEMIC DEMO</span></div>
+          <h1>Can rider-aware risk estimation<br class="desktop"> improve path planning?</h1>
+          <p class="hero-copy">A paired-seed study of a rule-based driving planner and an approach that adds learned risk estimation, riding-style classification, and style-aware planning.</p>
+          <div class="hero-meta"><span>SUMO traffic simulation</span><i></i><span>SUMO-driven CARLA co-simulation</span><i></i><span>Urban + intersection</span></div>
+          <div class="hero-grid">
+            <article class="finding-card"><div class="card-kicker">STYLE CLASSIFICATION · SUMO</div><div class="big-stat"><span id="rider-acc">—</span><small>rider accuracy</small></div><div class="compare-pair" id="style-acc-line"></div><div class="card-foot">Across urban and intersection seeds · proposed vs existing</div></article>
+            <article class="finding-card"><div class="card-kicker">MACRO F1 · SUMO</div><div class="big-stat"><span id="macro-f1">—</span><small>proposed macro F1</small></div><div class="compare-pair" id="style-f1-line"></div><div class="card-foot">Style ground truth is simulator-injected behavior</div></article>
+            <article class="finding-card caution-card"><div class="card-kicker">PLANNING OUTCOMES</div><div class="caution-title">Mixed across simulator<br>and scenario</div><div class="caution-copy">Some measures improve while others worsen. These results do not establish that the proposed approach is safer.</div><a href="#planner" class="text-link">Explore paired results <span>↓</span></a></article>
+          </div>
+          <div class="coverage-strip"><div><span class="strip-label">EXPERIMENT COVERAGE</span><strong>2 simulators</strong><small>SUMO · CARLA co-simulation</small></div><div><span class="strip-label">SCENARIOS</span><strong>2 environments</strong><small>Urban · intersection</small></div><div><span class="strip-label">SEEDS PER CONDITION</span><strong>10 SUMO <span class="muted">·</span> 5 CARLA</strong><small>Paired by configuration</small></div><div><span class="strip-label">EVALUATION RUNS</span><strong id="run-count">—</strong><small>Comparative experiment</small></div></div>
+        </section>
+        <section id="explorer" class="section section-anchor">
+          <div class="section-heading"><div><div class="eyebrow">01 / INSPECT THE EXPERIMENT</div><h2>Simulation run explorer</h2></div><div class="section-aside">Select a run to inspect its logged metrics and available media.</div></div>
+          <div class="panel explorer-panel"><div class="filters" id="explorer-filters">
+            <label>Simulator<select id="run-sim"><option>SUMO</option><option>CARLA</option></select></label>
+            <label>Scenario<select id="run-scenario"><option value="urban">Urban</option><option value="intersection">Intersection</option></select></label>
+            <label>Condition<select id="run-condition"><option value="proposed">Proposed</option><option value="existing">Existing</option></select></label>
+            <label>Seed<select id="run-seed"></select></label>
+          </div><div class="run-layout"><div><div id="run-context" class="run-context"></div><div id="run-metrics" class="run-metrics"></div><div class="media-note" id="media-note"></div></div><div><div class="media-stage" id="media-stage"><div class="media-empty"><span class="empty-icon">▧</span><strong>Choose a run to view its media</strong><span>Available screenshots or video will appear here.</span></div></div><div class="trajectory-panel" id="trajectory-panel"><div class="trajectory-empty">Trajectory preview loads when source coordinates are available.</div></div></div></div></div>
+        </section>
+        <section id="models" class="section section-anchor">
+          <div class="section-heading"><div><div class="eyebrow">02 / LEARNED COMPONENTS</div><h2>Model performance</h2></div><div class="section-aside">Classification and camera detection are evaluated independently.</div></div>
+          <div class="model-grid"><article class="panel model-panel"><div class="panel-head"><div><div class="panel-label">RIDING-STYLE CLASSIFICATION</div><h3>Style metrics by condition</h3></div><div class="compact-filters"><select id="style-sim"><option>SUMO</option><option>CARLA</option></select><select id="style-scenario"><option value="urban">Urban</option><option value="intersection">Intersection</option></select></div></div><div id="style-table"></div><p class="fineprint">Accuracy is window-level; rider accuracy aggregates predictions per rider. Macro F1 weights each style class equally. Values are mean ± standard deviation across seeds.</p></article>
+          <article class="panel model-panel"><div class="panel-head"><div><div class="panel-label">CARLA CAMERA DETECTOR</div><h3>Two-wheeler detection</h3></div><span class="tag">SEPARATE EVALUATION</span></div><div id="detection-content"></div><p class="fineprint">YOLO detection is evaluated from CARLA camera frames. The planner does not consume YOLO detections. SUMO has no camera images, so no detector metric is available.</p></article></div>
+          <article class="panel confusion-panel"><div class="panel-head"><div><div class="panel-label">CLASSIFICATION ERRORS</div><h3>Confusion matrices</h3></div><div class="compact-filters"><select id="cm-sim"><option>SUMO</option><option>CARLA</option></select><select id="cm-scenario"><option value="urban">Urban</option><option value="intersection">Intersection</option></select><select id="cm-condition"><option value="proposed">Proposed</option><option value="existing">Existing</option></select></div></div><div id="cm-content" class="cm-content"></div></article>
+        </section>
+        <section id="planner" class="section section-anchor">
+          <div class="section-heading"><div><div class="eyebrow">03 / PAIRED OUTCOMES</div><h2>Planner comparison</h2></div><div class="compact-filters planner-filters"><select id="plan-sim"><option>SUMO</option><option>CARLA</option></select><select id="plan-scenario"><option value="urban">Urban</option><option value="intersection">Intersection</option></select></div></div>
+          <div class="panel planner-panel"><div class="planner-intro"><span>MEAN ± STANDARD DEVIATION</span><span id="paired-n"></span></div><div id="planning-table"></div><div class="legend"><span><i class="dot existing"></i> Existing · rule-based</span><span><i class="dot proposed"></i> Proposed · learned risk + style-aware</span></div></div>
+          <div class="note-band"><strong>How to read this</strong><span>Near misses use TTC &lt; 1.5 s. Higher minimum TTC and safety distance can indicate more separation; collisions and emergency braking are event counts. CARLA urban travel time has only 3 paired observations due to incomplete runs. Small samples limit interpretation; no safety claim follows from these comparisons.</span></div>
+        </section>
+        <section id="runtime" class="section section-anchor">
+          <div class="section-heading"><div><div class="eyebrow">04 / COST & CONTEXT</div><h2>Runtime and limitations</h2></div><div class="section-aside">Main experiment and dedicated SUMO benchmark are kept distinct.</div></div>
+          <div class="runtime-grid"><article class="panel runtime-panel"><div class="panel-head"><div><div class="panel-label">MAIN COMPARATIVE EXPERIMENT</div><h3>Latency & closed-loop throughput</h3></div><div class="compact-filters"><select id="runtime-sim"><option>SUMO</option><option>CARLA</option></select><select id="runtime-scenario"><option value="urban">Urban</option><option value="intersection">Intersection</option></select></div></div><div id="runtime-table"></div><p class="fineprint">Mean ± standard deviation from the comparative runs. CARLA render latency is included in loop timing; SUMO benchmark below is a different experiment.</p></article><article class="panel runtime-panel benchmark-panel"><div class="panel-head"><div><div class="panel-label">DEDICATED SUMO BENCHMARK</div><h3>Single-episode runtime</h3></div><span class="tag">SEPARATE RUNS</span></div><div id="benchmark-table"></div><p class="fineprint">One episode at a time in the benchmark folder. Not directly interchangeable with the paired comparative experiment.</p></article></div>
+          <article class="panel methods-panel"><div><div class="panel-label">METHODS & LIMITATIONS</div><h3>Scope of the evidence</h3></div><div class="methods-list"><div><b>Small samples</b><span>10 SUMO seeds and 5 CARLA seeds per configuration. Variation and incomplete runs constrain interpretation.</span></div><div><b>Simulated labels</b><span>Style ground truth comes from simulator-injected behaviors, not observations of real riders. Results do not validate classification on real-world riders.</span></div><div><b>Co-simulation</b><span>CARLA supplies rendering and camera ground truth; traffic and ego motion are SUMO-driven in these experiments.</span></div><div><b>Separate detector</b><span>YOLO is assessed separately. Planner decisions are not based on YOLO detections.</span></div><div><b>Added computation</b><span>The proposed learned components increase runtime cost. Latency and loop FPS should be read alongside model and planning metrics.</span></div><div><b>Research only</b><span>Simulation evidence requires real-world validation before drawing conclusions about actual rider behavior or road safety. This dashboard is not a driver-assistance product.</span></div></div></article>
+          <footer>RIDER-AWARE PATH PLANNING <span>·</span> LOCAL ACADEMIC DEMONSTRATION <a id="report-link-bottom" href="#" target="_blank" rel="noreferrer">Full report ↗</a></footer>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body></html>
