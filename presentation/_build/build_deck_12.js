@@ -346,7 +346,7 @@ T(s, "QUESTIONS AND DISCUSSION", { x: 0.7, y: 0.75, w: 6.0, h: 0.3, fontSize: 11
 s.addText("Questions are welcome. Every number in this deck is read from the logged simulation results.", { placeholder: "body" });
 s.addShape(pres.shapes.RECTANGLE, { x: 7.55, y: 2.55, w: 5.1, h: 2.2, fill: { color: C.accent1 }, line: { color: "FFFFFF", width: 2 }, objectName: "sign plate" });
 T(s, "LIVE RESULTS DASHBOARD", { x: 7.85, y: 2.8, w: 4.6, h: 0.3, fontSize: 11, bold: true, charSpacing: 2, color: C.background1 });
-T(s, [{ text: "rider-aware.vercel.app", options: { hyperlink: { url: "https://rider-aware.vercel.app" } } }], { x: 7.85, y: 3.2, w: 4.6, h: 0.55, fontFace: "Bahnschrift SemiBold", fontSize: 26, color: C.background1 });
+T(s, [{ text: "risk-aware-pathway.vercel.app", options: { hyperlink: { url: "https://risk-aware-pathway.vercel.app" } } }], { x: 7.85, y: 3.2, w: 4.6, h: 0.55, fontFace: "Bahnschrift SemiBold", fontSize: 22, color: C.background1 });
 T(s, "Run explorer with every CARLA video, model metrics, planner comparison and the full report.", { x: 7.85, y: 3.85, w: 4.6, h: 0.75, fontSize: 13, color: "DCE6F3" });
 s.addNotes("Invite questions. Answers on data splits, synchronisation, sample size and real-time performance are in the notes of the earlier slides and on the dashboard.");
 

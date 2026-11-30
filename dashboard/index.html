@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7f5"><title>Rider-aware planning — Simulation research dashboard</title>
+  <meta name="theme-color" content="#f6f7f5"><title>Risk-aware pathway recommendation — Simulation research dashboard</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <div class="shell">
     <aside class="rail">
-      <a class="brand" href="#overview"><span class="brand-icon">R</span><span>Rider-aware<br>planning</span></a>
+      <a class="brand" href="#overview"><span class="brand-icon">R</span><span>Risk-aware<br>pathway</span></a>
       <div class="rail-label">WORKSPACE</div>
       <nav aria-label="Dashboard sections">
         <a class="nav-link active" href="#overview"><span>01</span> Overview</a>
@@ -25,7 +25,7 @@
       <div id="app" hidden>
         <section id="overview" class="hero section-anchor">
           <div class="eyebrow"><span class="live-dot"></span> SIMULATION RESEARCH DASHBOARD <span class="pill">ACADEMIC DEMO</span></div>
-          <h1>Can rider-aware risk estimation<br class="desktop"> improve path planning?</h1>
+          <h1>Can riding-style-aware risk estimation<br class="desktop"> improve pathway recommendation?</h1>
           <p class="hero-copy">A paired-seed study of a rule-based driving planner and an approach that adds learned risk estimation, riding-style classification, and style-aware planning.</p>
           <div class="hero-meta"><span>SUMO traffic simulation</span><i></i><span>SUMO-driven CARLA co-simulation</span><i></i><span>Urban + intersection</span></div>
           <div class="hero-grid">
@@ -59,7 +59,7 @@
           <div class="section-heading"><div><div class="eyebrow">04 / COST & CONTEXT</div><h2>Runtime and limitations</h2></div><div class="section-aside">Main experiment and dedicated SUMO benchmark are kept distinct.</div></div>
           <div class="runtime-grid"><article class="panel runtime-panel"><div class="panel-head"><div><div class="panel-label">MAIN COMPARATIVE EXPERIMENT</div><h3>Latency & closed-loop throughput</h3></div><div class="compact-filters"><select id="runtime-sim"><option>CARLA</option><option>SUMO</option></select><select id="runtime-scenario"><option value="urban">Urban</option><option value="intersection">Intersection</option></select></div></div><div id="runtime-table"></div><p class="fineprint">Mean ± standard deviation from the comparative runs. CARLA render latency is included in loop timing; SUMO benchmark below is a different experiment.</p></article><article class="panel runtime-panel benchmark-panel"><div class="panel-head"><div><div class="panel-label">DEDICATED SUMO BENCHMARK</div><h3>Single-episode runtime</h3></div><span class="tag">SEPARATE RUNS</span></div><div id="benchmark-table"></div><p class="fineprint">One episode at a time in the benchmark folder. Not directly interchangeable with the paired comparative experiment.</p></article></div>
           <article class="panel methods-panel"><div><div class="panel-label">METHODS & LIMITATIONS</div><h3>Scope of the evidence</h3></div><div class="methods-list"><div><b>Small samples</b><span>10 SUMO seeds and 5 CARLA seeds per configuration. Variation and incomplete runs constrain interpretation.</span></div><div><b>Simulated labels</b><span>Style ground truth comes from simulator-injected behaviors, not observations of real riders. Results do not validate classification on real-world riders.</span></div><div><b>Co-simulation</b><span>CARLA supplies rendering; traffic and ego motion are SUMO-driven in these experiments.</span></div><div><b>Added computation</b><span>The proposed learned components increase runtime cost. Latency and loop FPS should be read alongside model and planning metrics.</span></div><div><b>Research only</b><span>Simulation evidence requires real-world validation before drawing conclusions about actual rider behavior or road safety. This dashboard is not a driver-assistance product.</span></div></div></article>
-          <footer>RIDER-AWARE PATH PLANNING <span>·</span> LOCAL ACADEMIC DEMONSTRATION <a id="report-link-bottom" href="#" target="_blank" rel="noreferrer">Full report ↗</a></footer>
+          <footer>RISK-AWARE PATHWAY RECOMMENDATION <span>·</span> LOCAL ACADEMIC DEMONSTRATION <a id="report-link-bottom" href="#" target="_blank" rel="noreferrer">Full report ↗</a></footer>
         </section>
       </div>
     </main>

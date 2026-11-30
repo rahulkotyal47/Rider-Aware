@@ -58,7 +58,7 @@ Vercel's free plan rejects files over 100 MB, so the videos stay on the Azure si
 
 ```
 VIDEO_BASE=https://<account>.z29.web.core.windows.net node dashboard/tools/export_static.js
-cd dist && npx vercel link --yes --project rider-aware && npx vercel deploy --prod --yes
+cd dist && npx vercel link --yes --project risk-aware && npx vercel deploy --prod --yes
 ```
 
 `vercel link` writes `.env.local` and `.vercel/` into `dist/`; neither is served.
