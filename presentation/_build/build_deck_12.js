@@ -9,7 +9,7 @@ const { applyTheme } = require(process.env.APPLY_THEME);
 const ROOT = path.resolve(__dirname, "..");
 const D = JSON.parse(fs.readFileSync(path.join(ROOT, "website/data/data.json"), "utf8"));
 const ASSET = (f) => path.join(__dirname, "assets", f);
-const OUT = path.join(ROOT, "slides", "Comparative_Results_12.pptx");
+const OUT = process.env.OUT_FILE || path.join(ROOT, "slides", "Comparative_Results_12.pptx");
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 
 // ---------------------------------------------------------------- data helpers
@@ -21,18 +21,22 @@ const pTxt = (p) => (p == null ? "n/a" : p < 0.001 ? "p < 0.001" : `p = ${p.toFi
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
 // ---------------------------------------------------------------- theme
+// Road palette: asphalt, faded-concrete paper, lane-marking yellow, cone orange (existing model)
+// and road-sign blue (proposed model). Bahnschrift is a DIN 1451 cut, the road-sign typeface;
+// it ships with Windows 10 and 11.
 const THEME = {
-  name: "Comparative study",
-  headFontFace: "Calibri",
-  bodyFontFace: "Calibri",
+  name: "Indian road",
+  headFontFace: "Bahnschrift SemiBold",
+  bodyFontFace: "Bahnschrift",
   colors: {
-    dk1: "14171C", lt1: "FFFFFF", dk2: "0E1116", lt2: "F3F5F7",
-    accent1: "257DE0", accent2: "F47230", accent3: "1B8A4B", accent4: "8A94A3", accent5: "B8C0CC", accent6: "DDE1E6",
-    hlink: "257DE0", folHlink: "5B6470",
+    dk1: "1B1D20", lt1: "FFFFFF", dk2: "1E2125", lt2: "F4F1EA",
+    accent1: "1F5FA8", accent2: "C4561E", accent3: "2B7A4B", accent4: "6E685C", accent5: "B5AC9A", accent6: "F2B800",
+    hlink: "1F5FA8", folHlink: "6E685C",
   },
 };
 const HEX = THEME.colors;
 const EX = HEX.accent2, PR = HEX.accent1;
+const LINE = "DCD5C6", CARD = "FFFFFF", TINT = "ECE7DB", BODY = "3D3A34";
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5 in
@@ -40,33 +44,53 @@ pres.title = "Risk-aware pathway recommendation for four-wheeler in heterogeneou
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 const C = pres.SchemeColor;
 
-const FOOT = "Existing vs proposed model  |  SUMO and SUMO-CARLA co-simulation  |  paired seeds";
+const FOOT = "Risk-aware pathway recommendation  ·  existing vs proposed model  ·  SUMO and SUMO-CARLA";
+// lane-marking dashes: a dashed centre line, the deck's one recurring motif
+const dashes = (y, x0, x1, len, gap, h, color) => {
+  const out = [];
+  for (let x = x0; x + len <= x1 + 0.001; x += len + gap) out.push({ rect: { x, y, w: len, h, fill: { color }, line: { color, width: 0 } } });
+  return out;
+};
+// slide number on a kilometre stone: white body, yellow cap
+const milestone = (dark) => [
+  { rect: { x: 12.28, y: 6.78, w: 0.52, h: 0.56, fill: { color: "FFFFFF" }, line: { color: dark ? "FFFFFF" : C.text2, width: 0.75 }, rectRadius: 0 } },
+  { rect: { x: 12.28, y: 6.66, w: 0.52, h: 0.2, fill: { color: C.accent6 }, line: { color: dark ? C.accent6 : C.text2, width: 0.75 } } },
+];
+const kickerPh = (color) => ({ placeholder: { options: { name: "kicker", type: "body", x: 1.12, y: 0.36, w: 11.0, h: 0.3, fontSize: 11, bold: true, charSpacing: 2, color, valign: "middle", margin: 0 }, text: "" } });
+
 pres.defineSlideMaster({
   title: "DARK_TITLE",
   background: { color: C.text2 },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.7, y: 1.2, w: 6.7, h: 2.9, fontSize: 36, bold: true, color: C.background1, valign: "bottom", align: "left", margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: 0.7, y: 4.35, w: 6.4, h: 1.6, fontSize: 18, color: C.accent5, valign: "top", margin: 0 }, text: "" } },
+    ...dashes(6.62, 0, 13.34, 0.9, 0.55, 0.09, C.accent6),
+    { placeholder: { options: { name: "title", type: "title", x: 0.7, y: 1.15, w: 6.75, h: 3.0, fontSize: 36, color: C.background1, valign: "bottom", align: "left", margin: 0, lineSpacingMultiple: 0.95 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.7, y: 4.4, w: 6.2, h: 1.3, fontSize: 16, color: C.accent5, valign: "top", margin: 0 }, text: "" } },
   ],
 });
 pres.defineSlideMaster({
   title: "CONTENT",
-  background: { color: C.background1 },
+  background: { color: C.background2 },
   margin: [0.5, 0.6, 0.7, 0.6],
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.95, fontSize: 30, bold: true, color: C.text1, valign: "middle", align: "left", margin: 0 }, text: "" } },
-    { text: { text: FOOT, options: { x: 0.6, y: 7.0, w: 9, h: 0.3, fontSize: 10, color: C.accent4, margin: 0 } } },
+    ...dashes(0.48, 0.6, 1.0, 0.11, 0.05, 0.06, C.accent6),
+    kickerPh(C.accent4),
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.7, w: 12.1, h: 0.75, fontSize: 28, color: C.text1, valign: "top", align: "left", margin: 0 }, text: "" } },
+    { text: { text: FOOT, options: { x: 0.6, y: 6.98, w: 10, h: 0.3, fontSize: 9, color: C.accent4, margin: 0 } } },
+    ...milestone(false),
   ],
-  slideNumber: { x: 12.2, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: C.accent4, align: "right" },
+  slideNumber: { x: 12.28, y: 6.88, w: 0.52, h: 0.42, fontFace: "Bahnschrift SemiBold", fontSize: 13, color: C.text1, align: "center" },
 });
 pres.defineSlideMaster({
   title: "DARK_CONTENT",
   background: { color: C.text2 },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.95, fontSize: 30, bold: true, color: C.background1, valign: "middle", align: "left", margin: 0 }, text: "" } },
-    { text: { text: FOOT, options: { x: 0.6, y: 7.0, w: 9, h: 0.3, fontSize: 10, color: C.accent4, margin: 0 } } },
+    ...dashes(0.48, 0.6, 1.0, 0.11, 0.05, 0.06, C.accent6),
+    kickerPh(C.accent6),
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.7, w: 12.1, h: 0.75, fontSize: 28, color: C.background1, valign: "top", align: "left", margin: 0 }, text: "" } },
+    { text: { text: FOOT, options: { x: 0.6, y: 6.98, w: 10, h: 0.3, fontSize: 9, color: C.accent5, margin: 0 } } },
+    ...milestone(true),
   ],
-  slideNumber: { x: 12.2, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: C.accent4, align: "right" },
+  slideNumber: { x: 12.28, y: 6.88, w: 0.52, h: 0.42, fontFace: "Bahnschrift SemiBold", fontSize: 13, color: C.text1, align: "center" },
 });
 
 const T = (slide, text, o) => slide.addText(text, { isTextBox: true, margin: 0, fontSize: 16, color: C.text1, valign: "top", ...o });
@@ -76,12 +100,12 @@ function chartOpts(o) {
     barDir: "col", barGrouping: "clustered", chartColors: [EX, PR], barGapWidthPct: 70,
     showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", dataLabelFontSize: 12,
     dataLabelColor: HEX.dk1, dataLabelFontFace: "+mn-lt",
-    catAxisLabelFontSize: 12, catAxisLabelColor: "5B6470", catAxisLabelFontFace: "+mn-lt",
-    valAxisLabelFontSize: 11, valAxisLabelColor: "5B6470", valAxisLabelFontFace: "+mn-lt",
-    valGridLine: { color: "E6E9ED", size: 0.75 }, catGridLine: { style: "none" },
-    catAxisLineShow: true, valAxisLineShow: false,
+    catAxisLabelFontSize: 12, catAxisLabelColor: HEX.accent4, catAxisLabelFontFace: "+mn-lt",
+    valAxisLabelFontSize: 11, valAxisLabelColor: HEX.accent4, valAxisLabelFontFace: "+mn-lt",
+    valGridLine: { color: LINE, size: 0.75 }, catGridLine: { style: "none" },
+    catAxisLineShow: true, catAxisLineColor: HEX.accent5, valAxisLineShow: false,
     showLegend: true, legendPos: "t", legendFontSize: 12, legendFontFace: "+mn-lt", legendColor: HEX.dk1,
-    showTitle: true, titleFontSize: 14, titleColor: HEX.dk1, titleFontFace: "+mn-lt", valAxisMinVal: 0,
+    showTitle: true, titleFontSize: 14, titleColor: HEX.dk1, titleFontFace: "+mj-lt", valAxisMinVal: 0,
     ...o,
   };
 }
@@ -112,15 +136,17 @@ const ST = D.style_training;
 
 // ================================================================ 1 title
 let s = pres.addSlide({ masterName: "DARK_TITLE" });
-s.addText("Risk-aware pathway recommendation for four-wheeler in heterogeneous Indian traffic", { placeholder: "title" });
+s.addText("Risk-aware pathway\nrecommendation for\nfour-wheeler in heterogeneous\nIndian traffic", { placeholder: "title", fontSize: 30 });
+T(s, "COMPARATIVE STUDY  ·  SUMO + CARLA", { x: 0.7, y: 0.75, w: 6.0, h: 0.3, fontSize: 11, bold: true, charSpacing: 2, color: C.accent6 });
 s.addText("Two-wheeler riding-style-aware planning: existing vs proposed model on paired seeds in SUMO and SUMO-CARLA co-simulation", { placeholder: "body" });
-s.addImage({ path: ASSET("carla_proposed_urban.jpg"), x: 7.75, y: 1.45, w: 5.0, h: 2.8125, objectName: "CARLA frame" });
-T(s, "CARLA Town05, proposed model: riders labelled with predicted style; red rings mark medium or high risk; blue line is the planned path.", { x: 7.75, y: 4.35, w: 5.0, h: 0.8, fontSize: 12, color: C.accent5 });
+s.addImage({ path: ASSET("carla_proposed_urban.jpg"), x: 7.55, y: 0, w: 5.783, h: 6.45, sizing: { type: "cover", w: 5.783, h: 6.45 }, objectName: "CARLA frame" });
+T(s, "Right: CARLA Town05, proposed model. Labels show each rider's predicted style; red rings mark medium or high risk; the blue line is the planned path.", { x: 0.7, y: 5.55, w: 6.2, h: 0.7, fontSize: 11, color: C.accent5 });
 s.addNotes("Introduce the problem in one sentence: two-wheelers in mixed traffic ride very differently, and a car's planner that treats every rider the same is either too cautious or too exposed. This study asks whether a planner that recognises each rider's riding style does better than the existing rule-based system, tested fairly on identical traffic.");
 
 // ================================================================ 2 answer first
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("Style recognition improved clearly; planning safety did not change", { placeholder: "title" });
+s.addText("SUMMARY", { placeholder: "kicker" });
 const cards = [
   [`${f2(accE)} → ${f2(accP)}`, "Rider-level riding-style accuracy, SUMO, both scenarios", "p = 0.002 in each scenario (10 paired seeds)", PR],
   [anySig ? "Mixed" : "No significant change", "Collisions, near misses and route completion", "in all 4 simulator and scenario configurations", HEX.dk1],
@@ -128,8 +154,9 @@ const cards = [
 ];
 cards.forEach(([big, lab, sub, col], i) => {
   const x = 0.6 + i * 4.1;
-  s.addShape(pres.shapes.RECTANGLE, { x, y: 1.7, w: 3.85, h: 3.2, fill: { color: C.background2 }, line: { color: C.background2 }, objectName: `card ${i + 1}` });
-  T(s, big, { x: x + 0.3, y: 2.0, w: 3.3, h: 1.3, fontSize: big.length > 14 ? 30 : 40, bold: true, color: col === PR ? C.accent1 : C.text1, valign: "bottom" });
+  s.addShape(pres.shapes.RECTANGLE, { x, y: 1.7, w: 3.85, h: 3.2, fill: { color: CARD }, line: { color: LINE, width: 0.75 }, objectName: `card ${i + 1}` });
+  s.addShape(pres.shapes.RECTANGLE, { x, y: 1.7, w: 3.85, h: 0.08, fill: { color: col === PR ? C.accent1 : C.text2 }, line: { color: col === PR ? C.accent1 : C.text2, width: 0 }, objectName: `card cap ${i + 1}` });
+  T(s, big, { x: x + 0.3, y: 2.0, w: 3.3, h: 1.3, fontFace: "Bahnschrift SemiBold", fontSize: big.length > 12 ? 30 : 40, color: col === PR ? C.accent1 : C.text1, valign: "bottom" });
   T(s, lab, { x: x + 0.3, y: 3.45, w: 3.3, h: 0.75, fontSize: 16, bold: true });
   T(s, sub, { x: x + 0.3, y: 4.2, w: 3.3, h: 0.6, fontSize: 14, color: C.accent4 });
 });
@@ -140,6 +167,7 @@ s.addNotes("Give the answer first. One: the learned riding-style classifier is m
 // ================================================================ 3 seven styles
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("Seven riding styles, each simulated with its own kinematics", { placeholder: "title" });
+s.addText("01  ·  SETUP", { placeholder: "kicker" });
 const styles = [
   ["Normal", "Default SUMO motorcycle behaviour. 40% of riders."],
   ["Aggressive", "Speed ×1.15, 0.6 s headway, 0.4 m minimum gap, hard acceleration and braking."],
@@ -152,9 +180,9 @@ const styles = [
 styles.forEach(([n, d], i) => {
   const col = i % 4, row = Math.floor(i / 4);
   const x = 0.6 + col * 3.07, y = 1.6 + row * 2.45;
-  s.addShape(pres.shapes.RECTANGLE, { x, y, w: 2.87, h: 2.2, fill: { color: i === 0 ? C.background2 : "FFFFFF" }, line: { color: "DDE1E6", width: 1 }, objectName: `style ${n}` });
+  s.addShape(pres.shapes.RECTANGLE, { x, y, w: 2.87, h: 2.2, fill: { color: i === 0 ? TINT : CARD }, line: { color: LINE, width: 0.75 }, objectName: `style ${n}` });
   T(s, n, { x: x + 0.2, y: y + 0.2, w: 2.5, h: 0.45, fontSize: 18, bold: true });
-  T(s, d, { x: x + 0.2, y: y + 0.75, w: 2.5, h: 1.35, fontSize: 14, color: "3A414B" });
+  T(s, d, { x: x + 0.2, y: y + 0.75, w: 2.5, h: 1.35, fontSize: 14, color: BODY });
 });
 T(s, "Each non-normal style is 10% of riders. The true style is known for every rider, which gives the classifiers exact labels to be scored against.",
   { x: 0.6 + 3 * 3.07, y: 1.6 + 2.45 + 0.2, w: 2.87, h: 2.0, fontSize: 14, color: C.accent4 });
@@ -163,17 +191,18 @@ s.addNotes("These are the seven classes. They are defined in configs/comparative
 // ================================================================ 4 existing vs proposed
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("Only the model changes between the two conditions", { placeholder: "title" });
+s.addText("01  ·  SETUP", { placeholder: "kicker" });
 const rows = [
   ["Riding style", "Hand-set threshold rules", "Gradient-boosted classifier on 23 motion features"],
   ["Risk", "Heuristic time-to-collision and gap score", "Learned risk model"],
   ["Planning", "Rule-based manoeuvre selector; style is logged but not used", "Same selector; riders predicted risky (confidence ≥ 0.45) get a higher risk score"],
 ];
 const tbl = [[
-  { text: "Stage", options: { bold: true, color: C.text1, fill: { color: C.background2 } } },
+  { text: "Stage", options: { bold: true, color: C.background1, fill: { color: C.text2 } } },
   { text: "Existing model", options: { bold: true, color: "FFFFFF", fill: { color: EX } } },
   { text: "Proposed model", options: { bold: true, color: "FFFFFF", fill: { color: PR } } },
-]].concat(rows.map((r) => r.map((t, j) => ({ text: t, options: { bold: j === 0, color: C.text1 } }))));
-s.addTable(tbl, { x: 0.6, y: 1.65, w: 12.1, colW: [2.1, 4.6, 5.4], fontSize: 16, fontFace: "+mn-lt", border: { type: "solid", pt: 0.75, color: "DDE1E6" }, rowH: 0.85, valign: "middle", margin: 0.12 });
+]].concat(rows.map((r) => r.map((t, j) => ({ text: t, options: { bold: j === 0, color: C.text1, fill: { color: j === 0 ? TINT : CARD } } }))));
+s.addTable(tbl, { x: 0.6, y: 1.65, w: 12.1, colW: [2.1, 4.6, 5.4], fontSize: 16, fontFace: "+mn-lt", border: { type: "solid", pt: 0.75, color: LINE }, rowH: 0.85, valign: "middle", margin: 0.12 });
 T(s, "Shared by both: the ego car, networks, traffic demand, routes, scripted events, sensor noise, traffic-light handling and the safety fallback.",
   { x: 0.6, y: 5.75, w: 12.1, h: 0.7, fontSize: 16, color: C.accent4 });
 s.addNotes("Walk the pipeline. The proposed side swaps in two learned models and lets the planner use the predicted style. Everything else is shared, which is what makes the comparison fair.");
@@ -181,6 +210,7 @@ s.addNotes("Walk the pipeline. The proposed side swaps in two learned models and
 // ================================================================ 5 fair test design
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("A fair test: paired seeds and separate data for every purpose", { placeholder: "title" });
+s.addText("01  ·  SETUP", { placeholder: "kicker" });
 const splits = [
   ["Training", "201–212", `${(ST.n_train / 1e6).toFixed(2)} M windows`],
   ["Validation", "221–224", `${(ST.n_val / 1e6).toFixed(2)} M windows`],
@@ -190,9 +220,9 @@ const splits = [
 ];
 splits.forEach(([n, seeds, what], i) => {
   const x = 0.6 + i * 2.44;
-  s.addShape(pres.shapes.RECTANGLE, { x, y: 1.65, w: 2.29, h: 1.9, fill: { color: i >= 3 ? C.text2 : C.background2 }, line: { color: i >= 3 ? C.text2 : C.background2 }, objectName: `split ${n}` });
+  s.addShape(pres.shapes.RECTANGLE, { x, y: 1.65, w: 2.29, h: 1.9, fill: { color: i >= 3 ? C.text2 : CARD }, line: { color: i >= 3 ? C.text2 : LINE, width: 0.75 }, objectName: `split ${n}` });
   T(s, n, { x: x + 0.18, y: 1.8, w: 2.0, h: 0.4, fontSize: 14, bold: true, color: i >= 3 ? C.background1 : C.text1 });
-  T(s, seeds, { x: x + 0.18, y: 2.25, w: 2.0, h: 0.6, fontSize: 28, bold: true, color: i >= 3 ? C.background1 : C.text1 });
+  T(s, seeds, { x: x + 0.18, y: 2.25, w: 2.0, h: 0.6, fontFace: "Bahnschrift SemiBold", fontSize: 28, color: i >= 3 ? C.background1 : C.text1 });
   T(s, what, { x: x + 0.18, y: 2.95, w: 2.0, h: 0.45, fontSize: 14, color: i >= 3 ? C.accent5 : C.accent4 });
 });
 const facts = [
@@ -203,13 +233,14 @@ const facts = [
 facts.forEach(([h, d], i) => {
   const x = 0.6 + i * 4.1;
   T(s, h, { x, y: 4.0, w: 3.8, h: 0.45, fontSize: 18, bold: true });
-  T(s, d, { x, y: 4.5, w: 3.8, h: 1.9, fontSize: 15, color: "3A414B" });
+  T(s, d, { x, y: 4.5, w: 3.8, h: 1.9, fontSize: 15, color: BODY });
 });
 s.addNotes("Stress that no seed is used twice for different purposes. The classifier was trained and validated on its own seeds, the planner settings were tuned on seeds 41 to 50, and all results shown come from seeds 31 to 40 in SUMO and 31 to 35 in CARLA. On co-simulation: SUMO is the authority and CARLA copies the poses; do not describe it as a two-way synchronisation.");
 
 // ================================================================ 6 video
 s = pres.addSlide({ masterName: "DARK_CONTENT" });
 s.addText("Same seed, same traffic: existing on the left, proposed on the right", { placeholder: "title" });
+s.addText("02  ·  DEMONSTRATION", { placeholder: "kicker" });
 const poster = "data:image/png;base64," + fs.readFileSync(ASSET("poster_intersection.png")).toString("base64");
 s.addMedia({ type: "video", path: path.join(ROOT, "videos/highlights/highlight_intersection_seed31.mp4"), cover: poster, x: 1.87, y: 1.45, w: 9.6, h: 5.4, objectName: "comparison video" });
 s.addNotes("Play the clip (CARLA intersection, seed 31, 35 seconds). Point out: the labels above each rider are the predicted style with confidence; red rings are riders the planner rates medium or high risk; the coloured line in front of the car is the planned path; Full-length side-by-side videos for every seed are in presentation/videos/full_runs.");
@@ -217,6 +248,7 @@ s.addNotes("Play the clip (CARLA intersection, seed 31, 35 seconds). Point out: 
 // ================================================================ 7 style results
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("The learned classifier recognises riding styles far better", { placeholder: "title" });
+s.addText("03  ·  RESULTS  ·  STYLE RECOGNITION", { placeholder: "kicker" });
 s.addChart(pres.charts.BAR, series("style_rider_accuracy"), chartOpts({ x: 0.6, y: 1.45, w: 5.95, h: 4.45, title: "Rider-level style accuracy (majority vote per rider)", valAxisMaxVal: 0.8, valAxisMajorUnit: 0.2, catAxisLabelFontSize: 11, dataLabelFontSize: 11 }));
 pRow(s, "style_rider_accuracy", 1.1, 5.92, 5.4);
 const styleKeys = ["normal", "aggressive", "rash", "zigzag", "overspeeding", "sudden_braking", "unsafe_overtaking"];
@@ -233,6 +265,7 @@ s.addNotes("This is the main positive result. Rider-level accuracy takes every c
 // ================================================================ 8 safety
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("Planning safety did not change significantly", { placeholder: "title" });
+s.addText("03  ·  RESULTS  ·  PLANNING SAFETY", { placeholder: "kicker" });
 s.addChart(pres.charts.BAR, series("collisions"), chartOpts({ x: 0.6, y: 1.45, w: 5.95, h: 4.6, title: "Collisions per run", dataLabelFormatCode: "0.0" }));
 pRow(s, "collisions", 1.1, 6.1, 5.4);
 s.addChart(pres.charts.BAR, series("near_misses"), chartOpts({ x: 6.75, y: 1.45, w: 5.95, h: 4.6, title: "Near misses per run (time to collision under 1.5 s)", dataLabelFormatCode: "0.0" }));
@@ -243,12 +276,13 @@ s.addNotes("Be direct: no safety metric changes significantly. Collisions are sl
 // ================================================================ 9 CARLA urban collisions
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("Most CARLA urban collisions are riders hitting the stopped car", { placeholder: "title" });
+s.addText("03  ·  RESULTS  ·  PLANNING SAFETY", { placeholder: "kicker" });
 const cats = ["CARLA urban, existing", "CARLA urban, proposed", "SUMO urban, existing", "SUMO urban, proposed"];
 const val = (sim, cond, m) => S(sim, "urban", m)[`${cond}_mean`];
 s.addChart(pres.charts.BAR, [
   { name: "Car moving", labels: cats, values: [val("CARLA", "existing", "collisions_ego_moving"), val("CARLA", "proposed", "collisions_ego_moving"), val("SUMO", "existing", "collisions_ego_moving"), val("SUMO", "proposed", "collisions_ego_moving")] },
   { name: "Car stopped, rider hit it", labels: cats, values: [val("CARLA", "existing", "collisions_ego_stationary"), val("CARLA", "proposed", "collisions_ego_stationary"), val("SUMO", "existing", "collisions_ego_stationary"), val("SUMO", "proposed", "collisions_ego_stationary")] },
-], chartOpts({ x: 0.6, y: 1.45, w: 7.4, h: 5.0, barGrouping: "stacked", chartColors: [HEX.dk1, HEX.accent5], dataLabelPosition: "ctr", dataLabelFormatCode: "0.0;;;", dataLabelColor: "FFFFFF", title: "Collisions per run, urban scenarios", barGapWidthPct: 55 }));
+], chartOpts({ x: 0.6, y: 1.45, w: 7.4, h: 5.0, barGrouping: "stacked", chartColors: [HEX.dk2, HEX.accent5], dataLabelPosition: "ctr", dataLabelFormatCode: "0.0;;;", dataLabelColor: "FFFFFF", title: "Collisions per run, urban scenarios", barGapWidthPct: 55 }));
 T(s, "What the split shows", { x: 8.4, y: 1.6, w: 4.3, h: 0.4, fontSize: 18, bold: true });
 T(s, [
   { text: `CARLA urban: ${f2(cus.proposed_mean)} of the ${f2(cu.proposed_mean)} proposed-model collisions happened with the car stopped (${pTxt(cus.wilcoxon_p)}).`, options: { bullet: true, breakLine: true } },
@@ -261,10 +295,11 @@ s.addNotes("Raise this yourself before anyone asks. The proposed model spends mo
 // ================================================================ 10 ablation and tuning
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("Version 1 was too cautious; ablation and tuning fixed it", { placeholder: "title" });
+s.addText("04  ·  DIAGNOSIS", { placeholder: "kicker" });
 const abl = (sc, m) => D.ablation.find((r) => r.scenario === sc && r.metric === m);
 const variants = [["existing", "Existing"], ["abl_no_style", "Learned risk only"], ["abl_heur_style", "Style layer only (v1)"], ["proposed", "Proposed v1"], ["proposed_tuned", "Proposed tuned"]];
 const ablSeries = (m) => ["urban", "intersection"].map((sc) => ({ name: sc[0].toUpperCase() + sc.slice(1), labels: variants.map((v) => v[1]), values: variants.map((v) => abl(sc, m)[v[0]]) }));
-s.addChart(pres.charts.BAR, ablSeries("Safety-fallback steps"), chartOpts({ x: 0.6, y: 1.45, w: 7.4, h: 5.0, chartColors: [HEX.dk1, HEX.accent5], title: "Safety-fallback steps per run, SUMO evaluation seeds", dataLabelFormatCode: "0" }));
+s.addChart(pres.charts.BAR, ablSeries("Safety-fallback steps"), chartOpts({ x: 0.6, y: 1.45, w: 7.4, h: 5.0, chartColors: [HEX.dk2, HEX.accent5], title: "Safety-fallback steps per run, SUMO evaluation seeds", dataLabelFormatCode: "0" }));
 const tun = D.tuning;
 const nice = (id) => id === "existing" ? "Existing" : id.replace(/^mc([\d.]+)_b([\d.]+)_m([\d.]+)$/, "confidence $1, boost ×$2, margin ×$3");
 const chosenRow = tun.candidates.find((c) => c.candidate === tun.chosen.id), existingRow = tun.candidates.find((c) => c.candidate === "existing");
@@ -284,6 +319,7 @@ s.addNotes("This slide shows method rigour. The first proposed version under-per
 // ================================================================ 11 conclusion
 s = pres.addSlide({ masterName: "DARK_CONTENT" });
 s.addText("Conclusion, limits and next steps", { placeholder: "title" });
+s.addText("05  ·  TAKEAWAYS", { placeholder: "kicker" });
 T(s, [
   { text: "The learned classifier identifies riding styles significantly better than the rules.", options: { bullet: true, breakLine: true } },
   { text: "Using the style only as a risk boost did not make driving measurably safer.", options: { bullet: true, breakLine: true } },
@@ -305,11 +341,13 @@ s.addNotes("Close on the honest summary: recognition yes, safety not yet, and th
 
 // ================================================================ 12 thank you
 s = pres.addSlide({ masterName: "DARK_TITLE" });
-s.addText("Thank you", { placeholder: "title" });
-s.addText("Questions are welcome.", { placeholder: "body" });
-T(s, "Live results dashboard", { x: 7.75, y: 3.2, w: 5.0, h: 0.4, fontSize: 16, bold: true, color: C.accent5 });
-T(s, [{ text: "rider-aware.vercel.app", options: { hyperlink: { url: "https://rider-aware.vercel.app" } } }], { x: 7.75, y: 3.6, w: 5.0, h: 0.5, fontSize: 22, bold: true, color: C.background1 });
-T(s, "Run explorer with every CARLA video, model metrics, planner comparison and the full report.", { x: 7.75, y: 4.2, w: 5.0, h: 0.9, fontSize: 14, color: C.accent5 });
+T(s, "Thank you", { x: 0.7, y: 2.6, w: 6.5, h: 1.3, fontFace: "Bahnschrift SemiBold", fontSize: 66, color: C.background1, valign: "bottom", objectName: "Title" });
+T(s, "QUESTIONS AND DISCUSSION", { x: 0.7, y: 0.75, w: 6.0, h: 0.3, fontSize: 11, bold: true, charSpacing: 2, color: C.accent6 });
+s.addText("Questions are welcome. Every number in this deck is read from the logged simulation results.", { placeholder: "body" });
+s.addShape(pres.shapes.RECTANGLE, { x: 7.55, y: 2.55, w: 5.1, h: 2.2, fill: { color: C.accent1 }, line: { color: "FFFFFF", width: 2 }, objectName: "sign plate" });
+T(s, "LIVE RESULTS DASHBOARD", { x: 7.85, y: 2.8, w: 4.6, h: 0.3, fontSize: 11, bold: true, charSpacing: 2, color: C.background1 });
+T(s, [{ text: "rider-aware.vercel.app", options: { hyperlink: { url: "https://rider-aware.vercel.app" } } }], { x: 7.85, y: 3.2, w: 4.6, h: 0.55, fontFace: "Bahnschrift SemiBold", fontSize: 26, color: C.background1 });
+T(s, "Run explorer with every CARLA video, model metrics, planner comparison and the full report.", { x: 7.85, y: 3.85, w: 4.6, h: 0.75, fontSize: 13, color: "DCE6F3" });
 s.addNotes("Invite questions. Answers on data splits, synchronisation, sample size and real-time performance are in the notes of the earlier slides and on the dashboard.");
 
 (async () => {
