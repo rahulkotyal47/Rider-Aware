@@ -4,7 +4,13 @@ A local, read only dashboard for exploring the comparative SUMO and SUMO driven 
 
 ## Launch
 
-From the workspace root (`D:\simulation_results`), run:
+The dashboard reads `simulation_results/` in the repository root. That folder is several GB and is not committed, so link it once to wherever the results live (Windows, no admin rights needed):
+
+```powershell
+cmd /c mklink /J simulation_results D:\i2wdd-risk-aware-pathway\simulation_results
+```
+
+Then, from the repository root, run:
 
 ```powershell
 node dashboard/server.js
@@ -18,7 +24,8 @@ Then open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with `
 - `server.js`: standard library local server, CSV parsing, resilient optional-file handling, run coordinate sampling, and safe local file serving.
 - `../simulation_results/comparative_analysis/`: aggregate comparison, per-run metrics, style metrics, detector metrics, confusion matrices, and existing HTML report.
 - `../simulation_results/{SUMO,CARLA}/{existing_model,proposed_model}/{scenario}/seed*/`: selected run summaries and optional screenshot/video media.
-- `../simulation_results/_benchmark/` summary: dedicated SUMO runtime benchmark, shown separately from comparative experiment timing.
+- `../simulation_results/_benchmark/` summary: dedicated SUMO runtime benchmark, shown separately from comparative experiment timing. SUMO timings in the main comparative runs were recorded with 6 episodes in parallel and are load-confounded; the dashboard flags this and defaults the latency panel to CARLA.
+- `../presentation/website/`: live replay of the logged CARLA runs and the side-by-side comparison videos, linked from the header.
 
 The dashboard does not modify result data. Missing or malformed aggregate files produce empty sections; missing media or trajectory coordinates are explained in the run explorer. Where `steps.csv` has valid `world_x` and `world_y` values, it plots the recorded ego path in simulator world coordinates (metres), not as a geographic map. The full existing report is linked in the header and footer.
 

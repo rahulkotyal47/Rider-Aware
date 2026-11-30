@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Style-aware planner study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research result shown to a supervisor and review panel
+   IDEA a test-track replay console: the real logged runs, both models on the same seed, side by side
+   PICTURE two live top-down replays of CARLA seed 31 (real positions from the logs), riders coloured by predicted style
+   COLOUR asphalt #111418 ground, lane white, existing orange #f47230, proposed blue #3b8ff0, significance green
+   TYPE Overpass (highway-sign lettering) for display + Inter for text
+   LAYOUT laptop: finding title and key figures across the top, replay pair full width beneath; phone: replays stacked */
+:root{color-scheme:dark;--bg:#111418;--panel:#181c22;--panel2:#1f242b;--rule:#2b313a;--ink:#e9ecf0;--mute:#97a1ad;--ex:#f47230;--pr:#3b8ff0;--sig:#3ccf7a;--road:#2a3038;--seam:#4a525d}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,3.6vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Overpass,Inter,sans-serif;letter-spacing:-.02em;line-height:1.06;margin:0}
+h1{font-size:clamp(30px,4vw,50px);font-weight:800;max-width:24ch}
+h2{font-size:clamp(24px,2.7vw,34px);font-weight:800;max-width:30ch;margin-bottom:10px}
+h3{font-size:18px;font-weight:600;margin:0 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.mute{color:var(--mute)}
+.e{color:var(--ex)}.pr{color:var(--pr)}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-bottom:22px}
+nav a{color:var(--mute);text-decoration:none;padding:6px 0}
+nav a:hover,nav a:focus-visible{color:var(--ink)}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:end}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px}
+.k{border-top:2px solid var(--rule);padding-top:8px}
+.k b{display:block;font:800 clamp(22px,2.4vw,30px)/1.15 Overpass,sans-serif}
+.k>span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+.replay{margin-top:26px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.side{background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.side header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:10px 14px;border-bottom:1px solid var(--rule);font-size:14px}
+.side header b{font-family:Overpass,sans-serif;font-size:17px}
+.cv{position:relative;aspect-ratio:4/3;max-height:470px;width:100%;background:#0c0f12}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%}
+.cv .end{position:absolute;left:12px;bottom:12px;background:rgba(12,15,18,.85);border:1px solid var(--rule);padding:6px 10px;border-radius:4px;font-size:14px}
+.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 14px;font-size:13px;color:var(--mute);border-top:1px solid var(--rule)}
+.read strong{display:block;color:var(--ink);font:600 16px/1.3 Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px;padding:10px 14px;background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+button,.seg button{font:600 14px Inter,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--rule);border-radius:4px;min-height:40px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%}
+.seg button{border-radius:0;margin-left:-1px}
+.seg button:first-child{border-radius:4px 0 0 4px;margin-left:0}
+.seg button:last-child{border-radius:0 4px 4px 0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#play{min-width:84px}
+.scrub{flex:1 1 220px;display:flex;align-items:center;gap:10px}
+input[type=range]{flex:1;accent-color:var(--ink);height:28px}
+.tnum{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;min-width:6.5em;text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.alt{background:#0d1013;border-block:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:30px;align-items:start}
+video{display:block;width:100%;border-radius:6px;border:1px solid var(--rule);background:#000}
+.bar-row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.bar-row .lbl{color:var(--mute)}
+.track{position:relative;height:22px}
+.track span{position:absolute;left:0;height:10px;border-radius:0 3px 3px 0;transition:width .7s cubic-bezier(.2,.7,.2,1)}
+.track .be{top:0;background:var(--ex)}.track .bp{top:12px;background:var(--pr)}
+.val{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;line-height:1.25}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.mult{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.fig{position:relative;height:250px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute)}
+.p{font-size:13px;white-space:nowrap;color:var(--mute)}.p.sig{color:var(--sig);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 4px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+thead th{color:var(--mute);font-weight:500;font-size:13px}
+td{font-variant-numeric:tabular-nums}
+.seeds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+.seeds div{background:var(--panel2);border-radius:5px;padding:10px 12px}
+.seeds div.ev{background:var(--ink);color:var(--bg)}
+.seeds b{display:block;font:800 22px/1.15 Overpass,sans-serif}
+.seeds small{font-size:13px;opacity:.8}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}li{margin-bottom:6px}
+code{font-size:14px;overflow-wrap:anywhere;color:#cfd6de}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:980px){.top{grid-template-columns:minmax(0,1fr)}.mult{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.pair{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}.seeds{grid-template-columns:repeat(2,minmax(0,1fr))}.read{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.mult{grid-template-columns:minmax(0,1fr)}.bar-row{grid-template-columns:7em minmax(0,1fr) 4em}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.track span{transition:none}}
+</style>
+
+<header class="band" id="top"><div class="wrap">
+  <nav aria-label="Sections"><a href="#replay">Replay</a><a href="#video">Video</a><a href="#style">Style recognition</a><a href="#safety">Safety</a><a href="#ablation">Ablation and tuning</a><a href="#detection">Detection</a><a href="#cost">Cost</a><a href="#method">Method</a><a href="#limits">Limits</a></nav>
+  <div class="top">
+    <div>
+      <h1>The proposed model reads riders' styles far better. Planning safety stays the same.</h1>
+      <p class="mute" style="margin-top:14px">Existing rule-based model vs proposed learned model on identical traffic: SUMO with 10 paired seeds per scenario and SUMO-driven CARLA co-simulation with 5. Every number here comes from the run logs.</p>
+    </div>
+    <div class="keys" id="keys"></div>
+  </div>
+  <section class="replay" id="replay" aria-label="Replay of logged runs">
+    <div class="pair">
+      <div class="side"><header><b class="e">Existing model</b><span id="sumE" class="mute"></span></header><div class="cv"><canvas id="cvE" aria-label="Top-down replay, existing model"></canvas><div class="end" id="endE" hidden></div></div><div class="read" id="rdE"></div></div>
+      <div class="side"><header><b class="pr">Proposed model</b><span id="sumP" class="mute"></span></header><div class="cv"><canvas id="cvP" aria-label="Top-down replay, proposed model"></canvas><div class="end" id="endP" hidden></div></div><div class="read" id="rdP"></div></div>
+    </div>
+    <div class="controls">
+      <button id="play" type="button">Pause</button>
+      <div class="scrub"><input id="scrub" type="range" min="0" max="100" step="0.1" value="0" aria-label="Replay time"><span class="tnum" id="tnow">0.0 s</span></div>
+      <div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1">1×</button><button type="button" data-speed="4" aria-pressed="true">4×</button><button type="button" data-speed="8">8×</button></div>
+      <div class="seg" role="group" aria-label="Scenario"><button type="button" data-sc="intersection" aria-pressed="true">Intersection</button><button type="button" data-sc="urban">Urban</button></div>
+      <div class="seg" role="group" aria-label="Colour riders by"><button type="button" data-col="pred" aria-pressed="true">Predicted style</button><button type="button" data-col="true">True style</button></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="mute" style="font-size:14px;margin-top:8px">CARLA co-simulation, seed 31: positions replayed from <code>trajectories.csv.gz</code> and each model's own style predictions from <code>riders.csv</code>. The view follows each car, heading up. A white ring marks a rider whose predicted style is wrong; grey riders have not been classified yet (outside the 50 m sensor range or under 1.5 s observed).</p>
+  </section>
+</div></header>
+
+<section class="band alt" id="video"><div class="wrap two">
+  <div>
+    <h2>Same seed, same traffic, recorded from the car</h2>
+    <p>The CARLA camera view of the same runs. Labels above riders are the predicted style and its confidence; red rings mark riders rated medium or high risk; the coloured line ahead of the car is its planned path; the inset compares YOLO11n boxes with ground truth.</p>
+    <div class="seg" role="group" aria-label="Video scenario" style="margin:6px 0 14px"><button type="button" data-vid="intersection" aria-pressed="true">Intersection</button><button type="button" data-vid="urban">Urban</button></div>
+    <p class="mute" style="font-size:14px">35-second highlights. Full-length side-by-side videos for all 10 seed and scenario pairs are in <code>presentation/videos/full_runs/</code>.</p>
+  </div>
+  <video id="vid" controls muted playsinline preload="metadata" poster="media/poster_intersection.jpg" src="media/highlight_intersection_seed31.mp4"></video>
+</div></section>
+
+<section class="band" id="style"><div class="wrap">
+  <h2>Riding-style recognition improves in every configuration</h2>
+  <p>Bars are means over paired seeds; dots are individual seeds. With 5 CARLA seeds the smallest possible Wilcoxon p is 0.0625, so CARLA can confirm the direction but not reach 0.05.</p>
+  <div class="row"><div class="seg" role="group" aria-label="Style metric" id="styleSeg"><button type="button" data-m="style_rider_accuracy" aria-pressed="true">Rider-level accuracy</button><button type="button" data-m="style_accuracy">Window accuracy</button><button type="button" data-m="style_f1_macro">Macro F1</button></div></div>
+  <div class="two" style="margin-top:14px">
+    <div class="panel" id="styleBars"></div>
+    <div class="panel"><h3>F1 per riding style, SUMO</h3><p class="mute" style="font-size:14px">Mean of urban and intersection. Sudden braking and overspeeding stay hard for both: a 3 s window often misses the braking event, and overspeeding overlaps with aggressive riding.</p><div id="perClass"></div></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="safety"><div class="wrap">
+  <h2>No planning metric changes significantly</h2>
+  <p>Each line is one seed, joining the existing result (left) to the proposed result (right) on identical traffic. Blue lines got better with the proposed model, orange got worse, grey did not change.</p>
+  <div class="row"><div class="seg" role="group" aria-label="Safety metric" id="safeSeg"></div></div>
+  <div class="mult" id="slopes"></div>
+  <div class="two" style="margin-top:26px">
+    <div><h3>CARLA urban: most collisions are riders hitting the stopped car</h3><p>The proposed model's extra CARLA urban collisions happened almost entirely while the car was stationary; simulated riders filter between lanes and can cut into it. Collisions while moving are the planner's responsibility.</p></div>
+    <div class="panel" id="collSplit"></div>
+  </div>
+</div></section>
+
+<section class="band" id="ablation"><div class="wrap">
+  <h2>Version 1 was over-cautious; the ablation found the cause</h2>
+  <p>Each component was tested on its own on the SUMO evaluation seeds. Learned risk alone was roughly neutral. The v1 style layer also enlarged risky riders' footprints, which raised fallback braking and lowered route completion. Tuning on separate seeds (41–50) kept the risk boost and set the margins to zero.</p>
+  <div class="row"><div class="seg" role="group" aria-label="Ablation metric" id="ablSeg"></div><div class="seg" role="group" aria-label="Ablation scenario" id="ablSc"><button type="button" data-s="urban" aria-pressed="true">Urban</button><button type="button" data-s="intersection">Intersection</button></div></div>
+  <div style="display:grid;gap:18px;margin-top:14px">
+    <div class="panel" id="ablBars"></div>
+    <div class="panel"><h3>Tuning seeds 41–50: collisions + near misses per run</h3><p class="mute" style="font-size:14px">Rule fixed before the runs: full route completion first, then fewest collisions plus near misses.</p><div id="tuning"></div></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="detection"><div class="wrap two">
+  <div>
+    <h2>Detection: high precision, low recall, the same detector in both</h2>
+    <p>Both conditions run the identical stock YOLO11n on the CARLA camera, every second frame, on CPU. Boxes are matched to CARLA ground truth at IoU ≥ 0.5; riders under 25 px tall are not scored. Differences between conditions come only from the scenes each car drove into.</p>
+  </div>
+  <div class="panel" id="detBars"></div>
+</div></section>
+
+<section class="band" id="cost"><div class="wrap">
+  <h2 id="costTitle">The proposed model costs a few milliseconds per decision</h2>
+  <p>SUMO benchmark on seeds 31–33, 120 s each, one run at a time, CPU only. The simulation needs 10 steps per second; both loops run well above that. In CARLA, rendering dominates and both run at 7–8 FPS.</p>
+  <div class="grid3" id="costBars"></div>
+</div></section>
+
+<section class="band alt" id="method"><div class="wrap two">
+  <div>
+    <h2>A fair test: only the model changes</h2>
+    <p>Both models drive the same car through the same networks, demand, routes, scripted events and rider styles. SUMO moves every vehicle; in co-simulation CARLA (Town05) mirrors SUMO's poses and traffic lights each 0.1 s and supplies the camera. That is one-way mirroring, not two-way synchronisation.</p>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Stage</th><th class="e">Existing</th><th class="pr">Proposed</th></tr></thead>
+    <tbody>
+      <tr><td>Detection</td><td>YOLO11n, stock weights</td><td>Same</td></tr>
+      <tr><td>Riding style</td><td>Hand-set threshold rules</td><td>Gradient-boosted classifier on 23 motion features</td></tr>
+      <tr><td>Risk</td><td>Heuristic time-to-collision and gap score</td><td>Learned risk model</td></tr>
+      <tr><td>Planning</td><td>Rule-based manoeuvre selector; style logged, not used</td><td>Same selector; riders predicted risky at confidence ≥ 0.45 get a higher risk score</td></tr>
+    </tbody>
+  </table></div>
+</div><div class="wrap">
+    <div class="seeds">
+      <div><small>Training</small><b>201–212</b><small id="ntr"></small></div>
+      <div><small>Validation</small><b>221–224</b><small id="nva"></small></div>
+      <div><small>Tuning</small><b>41–50</b><small>12 settings</small></div>
+      <div class="ev"><small>SUMO evaluation</small><b>31–40</b><small>10 × 2 scenarios</small></div>
+      <div class="ev"><small>CARLA evaluation</small><b>31–35</b><small>5 × 2 scenarios</small></div>
+    </div>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap">
+  <h2>Limits of these results</h2>
+  <ul>
+    <li>CARLA has 5 paired seeds per scenario, so no CARLA difference can reach p &lt; 0.05 with the Wilcoxon test.</li>
+    <li>Riders are SUMO agents with scripted styles; the classifier has not been tested on real rider data.</li>
+    <li>CARLA urban completion is 0.8 for both models: one run each (existing seed 34, proposed seed 35) reached the 600 s limit before arriving.</li>
+    <li>The detector is stock YOLO11n, not fine-tuned for two-wheelers, and no other detector was compared.</li>
+  </ul>
+  <footer>Source: <code>simulation_results/comparative_analysis/</code>, extracted by <code>presentation/_build/extract_data.py</code>. Slides: <code>presentation/slides/Comparative_Results.pptx</code>.</footer>
+</div></section>
+
+<script src="data/data.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const STYLE_COL = { normal: "#8b949f", aggressive: "#ef4b3f", overspeeding: "#1aa9bd", rash: "#c98f12", zigzag: "#9d7dfa", unsafe_overtaking: "#6fb32a", sudden_braking: "#e0619f" };
+const STYLE_NAME = { normal: "Normal", aggressive: "Aggressive", rash: "Rash", zigzag: "Zigzag", overspeeding: "Overspeeding", sudden_braking: "Sudden braking", unsafe_overtaking: "Unsafe overtaking" };
+const CONF = [["SUMO", "urban"], ["SUMO", "intersection"], ["CARLA", "urban"], ["CARLA", "intersection"]];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pTxt = (p) => (p == null ? "n/a" : "p " + p.toFixed(3));
+const pSpan = (p) => `<span class="p${p != null && p < 0.05 ? " sig" : ""}">${pTxt(p)}</span>`;
+const press = (group, btn) => group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+
+function boot(D) {
+  const S = (sim, sc, m) => D.summary.find((r) => r.simulator === sim && r.scenario === sc && r.metric === m);
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+
+  // ------------------------------------------------ key figures
+  const sumoAvg = (m, k) => avg(["urban", "intersection"].map((c) => S("SUMO", c, m)[k]));
+  const b = (sc, c) => D.benchmark.find((r) => r.scenario === sc && r.condition === c);
+  const add = ["urban", "intersection"].map((sc) => b(sc, "proposed").planner_ms_per_decision - b(sc, "existing").planner_ms_per_decision);
+  const lo = Math.min(...add).toFixed(1), hi = Math.max(...add).toFixed(1);
+  $("#costTitle").textContent = `The proposed model adds ${lo}–${hi} ms per planning decision`;
+  $("#keys").innerHTML = [
+    [`<span class="e">${sumoAvg("style_rider_accuracy", "existing_mean").toFixed(2)}</span> → <span class="pr">${sumoAvg("style_rider_accuracy", "proposed_mean").toFixed(2)}</span>`, "Rider-level style accuracy, SUMO, p 0.002"],
+    [`<span class="e">${sumoAvg("style_f1_macro", "existing_mean").toFixed(2)}</span> → <span class="pr">${sumoAvg("style_f1_macro", "proposed_mean").toFixed(2)}</span>`, "Style macro F1 over 7 classes, SUMO"],
+    ["No significant change", "Collisions, near misses and completion, all 4 configurations"],
+    [`+${lo} to ${hi} ms`, "Planner time per decision, CPU"],
+  ].map(([v, l]) => `<div class="k"><b>${v}</b><span>${l}</span></div>`).join("");
+  $("#ntr").textContent = (D.style_training.n_train / 1e6).toFixed(2) + " M windows";
+  $("#nva").textContent = (D.style_training.n_val / 1e6).toFixed(2) + " M windows";
+
+  // ------------------------------------------------ replay
+  const R = { sc: "intersection", t: 0, playing: !reduce, speed: 4, col: "pred", last: 0 };
+  const sides = { existing: { cv: $("#cvE"), rd: $("#rdE"), end: $("#endE"), sum: $("#sumE"), col: "#f47230" }, proposed: { cv: $("#cvP"), rd: $("#rdP"), end: $("#endP"), sum: $("#sumP"), col: "#3b8ff0" } };
+  const SIZE = { motorcycle: [2.1, 0.8], bicycle: [1.8, 0.6], scooter: [1.8, 0.7], auto_rickshaw: [2.8, 1.4], car: [4.6, 1.9], bus: [12, 2.6], truck: [8, 2.5], other: [0.7, 0.7] };
+  for (const sc of Object.keys(D.replay)) {
+    const rp = D.replay[sc];
+    rp.lanes.forEach((l) => { const xs = l.p.map((q) => q[0]), ys = l.p.map((q) => q[1]); l.b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; });
+    for (const c of ["existing", "proposed"]) rp.runs[c].frames.forEach((f) => { f.m = new Map(f.v.map((r) => [r[0], r])); });
+    rp.tmax = Math.max(...["existing", "proposed"].map((c) => rp.runs[c].frames.at(-1).t));
+  }
+  const scrub = $("#scrub");
+  $("#legend").innerHTML = Object.keys(STYLE_COL).map((k) => `<span><i style="background:${STYLE_COL[k]}"></i>${STYLE_NAME[k]}</span>`).join("") + `<span><i style="background:transparent;border:1.5px solid #e9ecf0;border-radius:50%"></i>Predicted style is wrong</span><span><i style="background:#3b434d"></i>Car, bus, truck, auto-rickshaw</span>`;
+  const lerpAng = (a, b2, u) => { let d = ((b2 - a + 540) % 360) - 180; return a + d * u; };
+
+  function setScenario(sc) {
+    R.sc = sc; R.t = 0;
+    const rp = D.replay[sc];
+    scrub.max = rp.tmax.toFixed(1);
+    for (const c of ["existing", "proposed"]) {
+      const s = rp.runs[c].summary;
+      sides[c].sum.textContent = `${s.arrived ? "Arrived in " + Math.round(s.travel_time_s) + " s" : "Not arrived"} · ${s.collisions} collisions · ${s.near_misses} near misses`;
+    }
+  }
+  function sizeCanvas(cv) {
+    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return d;
+  }
+  function drawSide(c) {
+    const sd = sides[c], rp = D.replay[R.sc], run = rp.runs[c], fr = run.frames, dt = rp.dt;
+    const cv = sd.cv, dpr = sizeCanvas(cv), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const last = fr.length - 1, kf = Math.min(R.t / dt, last), k0 = Math.floor(kf), k1 = Math.min(k0 + 1, last), u = kf - k0;
+    const A = fr[k0], B = fr[k1];
+    const ex = A.ego[0] + (B.ego[0] - A.ego[0]) * u, ey = A.ego[1] + (B.ego[1] - A.ego[1]) * u, ea = lerpAng(A.ego[2], B.ego[2], u);
+    const sc = H / 62; // px per metre: about 62 m tall view
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#0c0f12"; ctx.fillRect(0, 0, W, H);
+    ctx.translate(W / 2, H * 0.64); ctx.rotate(-ea * Math.PI / 180);
+    const P = (x, y) => [(x - ex) * sc, -(y - ey) * sc];
+    const near = rp.lanes.filter((l) => l.b[2] > ex - 70 && l.b[0] < ex + 70 && l.b[3] > ey - 70 && l.b[1] < ey + 70);
+    ctx.lineJoin = "round"; ctx.lineCap = "butt";
+    const path = (l) => { ctx.beginPath(); l.p.forEach((q, i) => { const [x, y] = P(q[0], q[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); };
+    for (const l of near) { path(l); ctx.strokeStyle = l.i ? "#262b33" : "#5a636e"; ctx.lineWidth = (l.w + (l.i ? 0 : 0.18)) * sc; ctx.stroke(); }
+    for (const l of near) if (!l.i) { path(l); ctx.strokeStyle = "#262b33"; ctx.lineWidth = (l.w - 0.16) * sc; ctx.stroke(); }
+    let n = 0, ok = 0;
+    for (const ra of A.v) {
+      const rb = B.m.get(ra[0]) || ra;
+      const x = ra[1] + (rb[1] - ra[1]) * u, y = ra[2] + (rb[2] - ra[2]) * u, a = lerpAng(ra[3], rb[3], u);
+      const cls = rp.classes[ra[4]], [L, Wd] = SIZE[cls] || SIZE.other;
+      const pred = ra[5] >= 0 ? rp.styles[ra[5]] : null, tru = ra[6] >= 0 ? rp.styles[ra[6]] : null;
+      const two = cls === "motorcycle" || cls === "bicycle" || cls === "scooter";
+      const show = R.col === "pred" ? pred : (pred ? tru : null);
+      const [px, py] = P(x, y);
+      ctx.save(); ctx.translate(px, py); ctx.rotate(a * Math.PI / 180);
+      if (!two) { ctx.fillStyle = "#3b434d"; ctx.strokeStyle = "#59626d"; }
+      else if (show) { ctx.fillStyle = STYLE_COL[show]; ctx.strokeStyle = "rgba(0,0,0,.4)"; }
+      else { ctx.fillStyle = "#1c2128"; ctx.strokeStyle = "#7b8591"; }
+      ctx.lineWidth = Math.max(1, sc * 0.12);
+      ctx.beginPath(); ctx.roundRect(-Wd / 2 * sc, 0, Wd * sc, L * sc, Math.min(Wd, L) * sc * 0.3); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      if (two && pred) {
+        n++; if (pred === tru) ok++;
+        if (R.col === "pred" && tru && pred !== tru) { ctx.beginPath(); ctx.arc(px, py, Math.max(7 * dpr, 1.6 * sc), 0, 7); ctx.strokeStyle = "#e9ecf0"; ctx.lineWidth = 1.4 * dpr; ctx.stroke(); }
+      }
+    }
+    const [gx, gy] = P(ex, ey);
+    ctx.save(); ctx.translate(gx, gy); ctx.rotate(ea * Math.PI / 180);
+    ctx.fillStyle = sd.col; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath(); ctx.roundRect(-0.95 * sc, 0, 1.9 * sc, 4.7 * sc, 0.5 * sc); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(-0.7 * sc, 1.1 * sc, 1.4 * sc, 0.9 * sc);
+    ctx.restore();
+    const f = u < 0.5 ? A : B, act = String(f.action || "").toLowerCase().replace(/_/g, " ");
+    const kmh = A.ego[3] + (B.ego[3] - A.ego[3]) * u;
+    sd.rd.innerHTML = `<div>Speed<strong>${kmh.toFixed(0)} km/h</strong></div><div>Manoeuvre<strong title="${esc(act)}">${esc(act)}</strong></div><div>Max rider risk<strong>${f.risk == null ? "–" : f.risk.toFixed(2)}</strong></div><div>Styles right<strong>${n ? ok + " / " + n : "–"}</strong></div>`;
+    const ended = R.t > fr.at(-1).t + 0.01;
+    sd.end.hidden = !ended;
+    if (ended) sd.end.textContent = run.summary.arrived ? `Arrived at ${Math.round(run.summary.travel_time_s)} s` : "Run ended";
+  }
+  function render() { drawSide("existing"); drawSide("proposed"); scrub.value = R.t; $("#tnow").textContent = R.t.toFixed(1) + " s"; }
+  function tick(ts) {
+    const dts = R.last ? Math.min(0.1, (ts - R.last) / 1000) : 0; R.last = ts;
+    if (R.playing) { R.t += dts * R.speed; if (R.t > D.replay[R.sc].tmax) R.t = 0; }
+    render(); requestAnimationFrame(tick);
+  }
+  $("#play").textContent = R.playing ? "Pause" : "Play";
+  $("#play").onclick = () => { R.playing = !R.playing; $("#play").textContent = R.playing ? "Pause" : "Play"; };
+  scrub.oninput = () => { R.t = +scrub.value; };
+  document.querySelectorAll("[data-speed]").forEach((bt) => bt.onclick = () => { R.speed = +bt.dataset.speed; press(bt.parentNode, bt); });
+  document.querySelectorAll("[data-sc]").forEach((bt) => bt.onclick = () => { setScenario(bt.dataset.sc); press(bt.parentNode, bt); });
+  document.querySelectorAll("[data-col]").forEach((bt) => bt.onclick = () => { R.col = bt.dataset.col; press(bt.parentNode, bt); });
+  setScenario("intersection");
+  R.t = 30;
+  requestAnimationFrame(tick);
+
+  // ------------------------------------------------ video
+  document.querySelectorAll("[data-vid]").forEach((bt) => bt.onclick = () => {
+    const v = $("#vid"), s = bt.dataset.vid; v.poster = `media/poster_${s}.jpg`; v.src = `media/highlight_${s}_seed31.mp4`; press(bt.parentNode, bt);
+  });
+
+  // ------------------------------------------------ HTML bar rows (animated widths)
+  function barRows(el, rows, max, fmt) {
+    if (!el.dataset.built || el.dataset.n !== String(rows.length)) {
+      el.innerHTML = rows.map(() => `<div class="bar-row"><div class="lbl"></div><div class="track"><span class="be" style="width:0"></span><span class="bp" style="width:0"></span></div><div class="val"></div></div>`).join("");
+      el.dataset.built = "1"; el.dataset.n = String(rows.length);
+    }
+    const kids = el.querySelectorAll(".bar-row");
+    requestAnimationFrame(() => rows.forEach((r, i) => {
+      const k = kids[i];
+      k.querySelector(".lbl").textContent = r.label;
+      k.querySelector(".be").style.width = Math.max(0, r.e / max * 100) + "%";
+      k.querySelector(".bp").style.width = Math.max(0, r.p / max * 100) + "%";
+      k.querySelector(".val").innerHTML = `<span class="e">${fmt(r.e)}</span><br><span class="pr">${fmt(r.p)}</span>`;
+    }));
+  }
+
+  // ------------------------------------------------ style recognition
+  function styleChart(m) {
+    const el = $("#styleBars");
+    const rows = CONF.map(([s, c]) => ({ s, c, r: S(s, c, m), seeds: D.per_run.filter((q) => q.simulator === s && q.scenario === c) }));
+    el.innerHTML = `<h3>${{ style_rider_accuracy: "Rider-level accuracy (majority vote per rider)", style_accuracy: "Window accuracy (every 0.5 s classification)", style_f1_macro: "Macro F1 over 7 styles" }[m]}</h3>` +
+      rows.map(({ s, c, r, seeds }) => {
+        const dots = (cond, col, top) => seeds.filter((q) => q.condition === cond && q[m] != null).map((q) => `<i title="seed ${q.seed}: ${q[m].toFixed(2)}" style="position:absolute;left:calc(${q[m] * 100}% - 3px);top:${top}px;width:6px;height:6px;border-radius:50%;background:${col};opacity:.55"></i>`).join("");
+        return `<div style="display:grid;grid-template-columns:8.2em minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)">
+          <div style="font-size:14px">${s} ${c}<br>${pSpan(r.wilcoxon_p)}</div>
+          <div style="position:relative;height:44px">
+            <span style="position:absolute;left:0;top:4px;height:12px;width:${r.existing_mean * 100}%;background:var(--ex);border-radius:0 3px 3px 0;opacity:.9"></span>${dots("existing", "#ffd2b8", 7)}
+            <span style="position:absolute;left:0;top:24px;height:12px;width:${r.proposed_mean * 100}%;background:var(--pr);border-radius:0 3px 3px 0;opacity:.9"></span>${dots("proposed", "#d3e5ff", 27)}
+            <span class="val" style="position:absolute;right:0;top:0;text-align:right"><span class="e">${r.existing_mean.toFixed(2)}</span><br><span class="pr">${r.proposed_mean.toFixed(2)}</span></span>
+          </div></div>`;
+      }).join("") + `<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-left:calc(8.2em + 10px);margin-top:6px"><span>0</span><span>0.5</span><span>1.0</span></div>`;
+  }
+  document.querySelectorAll("#styleSeg button").forEach((bt) => bt.onclick = () => { styleChart(bt.dataset.m); press(bt.parentNode, bt); });
+  styleChart("style_rider_accuracy");
+  const pc = (cond, st) => avg(D.per_class.filter((r) => r.simulator === "SUMO" && r.condition === cond && r.style === st).map((r) => r.f1));
+  barRows($("#perClass"), Object.keys(STYLE_NAME).map((k) => ({ label: STYLE_NAME[k], e: pc("existing", k), p: pc("proposed", k) })), 1, (v) => v.toFixed(2));
+
+  // ------------------------------------------------ safety: paired slopes per seed
+  const SM = [["collisions", "Collisions", "low", 1], ["near_misses", "Near misses", "low", 0], ["min_ttc_s", "Minimum TTC (s)", "high", 2], ["route_completion", "Completion", "high", 2], ["emergency_brakings", "Emergency brakings", "low", 0], ["travel_time_s", "Travel time (s)", "low", 0], ["avg_min_safety_distance_m", "Min. safety distance (m)", "high", 1]];
+  $("#safeSeg").innerHTML = SM.map(([k, l], i) => `<button type="button" data-m="${k}" aria-pressed="${i === 0}">${l}</button>`).join("");
+  $("#slopes").innerHTML = CONF.map(([s, c], i) => `<div class="panel" style="padding:12px"><h3 style="font-size:15px">${s} ${c}</h3><div class="fig" id="sl${i}"></div><div id="slp${i}" style="font-size:13px"></div></div>`).join("");
+  let safeM = "collisions", prevPos = {};
+  function slopes(m, animate) {
+    const meta = SM.find((q) => q[0] === m), better = meta[2], nd = meta[3];
+    CONF.forEach(([s, c], i) => {
+      const host = $("#sl" + i), W = host.clientWidth, H = host.clientHeight, padT = 16, padB = 26, x0 = 44, x1 = W - 44;
+      const runs = D.per_run.filter((q) => q.simulator === s && q.scenario === c);
+      const seeds = [...new Set(runs.map((q) => q.seed))].sort((a, b2) => a - b2);
+      const pairs = seeds.map((sd) => [sd, runs.find((q) => q.seed === sd && q.condition === "existing")?.[m], runs.find((q) => q.seed === sd && q.condition === "proposed")?.[m]]).filter((p) => p[1] != null && p[2] != null);
+      const scoped = pairs.flatMap((p) => [p[1], p[2]]);
+      let mx = Math.max(...scoped, 0), mn = Math.min(...scoped, 0); if (mx === mn) mx = mn + 1;
+      const Y = (v) => padT + (H - padT - padB) * (1 - (v - mn) / (mx - mn));
+      const key = (sd) => `${i}-${sd}`;
+      const from = animate ? prevPos : {};
+      const target = {};
+      pairs.forEach(([sd, e, p]) => { target[key(sd)] = [Y(e), Y(p)]; });
+      const r = S(s, c, m);
+      const draw = (u) => {
+        let svg = `<line x1="${x0}" x2="${x0}" y1="${padT}" y2="${H - padB}" stroke="#2b313a"/><line x1="${x1}" x2="${x1}" y1="${padT}" y2="${H - padB}" stroke="#2b313a"/>`;
+        svg += `<text x="${x0 - 6}" y="${Y(mx) + 4}" text-anchor="end">${mx.toFixed(nd)}</text><text x="${x0 - 6}" y="${Y(mn) + 4}" text-anchor="end">${mn.toFixed(nd)}</text>`;
+        svg += `<text x="${x0}" y="${H - 6}" text-anchor="middle" style="fill:#f47230">Existing</text><text x="${x1}" y="${H - 6}" text-anchor="middle" style="fill:#3b8ff0">Proposed</text>`;
+        pairs.forEach(([sd, e, p]) => {
+          const t = target[key(sd)], f = from[key(sd)] || t;
+          const ye = f[0] + (t[0] - f[0]) * u, yp = f[1] + (t[1] - f[1]) * u;
+          const d = p - e, good = better === "low" ? d < 0 : d > 0, col = Math.abs(d) < 1e-9 ? "#6b7480" : good ? "#3b8ff0" : "#f47230";
+          svg += `<line x1="${x0}" y1="${ye}" x2="${x1}" y2="${yp}" stroke="${col}" stroke-width="1.6" opacity=".8"><title>seed ${sd}: ${e.toFixed(nd)} → ${p.toFixed(nd)}</title></line><circle cx="${x0}" cy="${ye}" r="3" fill="${col}"/><circle cx="${x1}" cy="${yp}" r="3" fill="${col}"/>`;
+        });
+        host.innerHTML = `<svg role="img" aria-label="${esc(meta[1])}, ${s} ${c}, per seed">${svg}</svg>`;
+      };
+      if (animate && !reduce) { const t0 = performance.now(); const step = (now) => { const u = Math.min(1, (now - t0) / 600), e2 = 1 - (1 - u) ** 3; draw(e2); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+      else draw(1);
+      Object.assign(prevPos, target);
+      $("#slp" + i).innerHTML = `Mean <span class="e">${r.existing_mean.toFixed(nd)}</span> → <span class="pr">${r.proposed_mean.toFixed(nd)}</span> · ${pSpan(r.wilcoxon_p)} · ${pairs.length} seeds`;
+    });
+  }
+  document.querySelectorAll("#safeSeg button").forEach((bt) => bt.onclick = () => { safeM = bt.dataset.m; slopes(safeM, true); press(bt.parentNode, bt); });
+  const slopeRO = new ResizeObserver(() => slopes(safeM, false)); slopeRO.observe($("#slopes"));
+
+  // collision split
+  const split = [["CARLA", "existing"], ["CARLA", "proposed"], ["SUMO", "existing"], ["SUMO", "proposed"]].map(([s, cnd]) => ({ s, cnd, mv: S(s, "urban", "collisions_ego_moving")[cnd + "_mean"], st: S(s, "urban", "collisions_ego_stationary")[cnd + "_mean"] }));
+  const smax = Math.max(...split.map((q) => q.mv + q.st));
+  $("#collSplit").innerHTML = `<h3>Collisions per run, urban</h3>` + split.map((q) => `<div class="bar-row" style="grid-template-columns:10em minmax(0,1fr) 3em"><div class="lbl">${q.s} ${q.cnd}</div><div style="display:flex;height:18px"><span title="car moving" style="width:${q.mv / smax * 100}%;background:${q.cnd === "existing" ? "#f47230" : "#3b8ff0"}"></span><span title="car stopped" style="width:${q.st / smax * 100}%;background:${q.cnd === "existing" ? "#f47230" : "#3b8ff0"};opacity:.35"></span></div><div class="val">${(q.mv + q.st).toFixed(1)}</div></div>`).join("") + `<p class="mute" style="font-size:13px;margin:8px 0 0">Solid: car moving. Faded: car stopped, rider hit it. Moving collisions, CARLA urban: ${S("CARLA", "urban", "collisions_ego_moving").existing_mean.toFixed(1)} vs ${S("CARLA", "urban", "collisions_ego_moving").proposed_mean.toFixed(1)} (${pTxt(S("CARLA", "urban", "collisions_ego_moving").wilcoxon_p)}).</p>`;
+
+  // ------------------------------------------------ ablation + tuning
+  const VAR = [["existing", "Existing"], ["abl_no_style", "Learned risk only"], ["abl_heur_style", "Style layer only (v1)"], ["proposed", "Proposed v1"], ["proposed_tuned", "Proposed tuned"]];
+  const AM = [["Safety-fallback steps", 0], ["Route completed (share of runs)", 2], ["Collisions", 2], ["Near misses", 1], ["Mean speed (m/s)", 2]];
+  $("#ablSeg").innerHTML = AM.map(([k], i) => `<button type="button" data-m="${esc(k)}" aria-pressed="${i === 0}">${esc(k.replace(" (share of runs)", "").replace("Safety-fallback steps", "Fallback steps"))}</button>`).join("");
+  let ablM = AM[0][0], ablS = "urban";
+  function ablation() {
+    const r = D.ablation.find((q) => q.scenario === ablS && q.metric === ablM), nd = AM.find((q) => q[0] === ablM)[1];
+    const mx = Math.max(...VAR.map(([k]) => r[k])) || 1;
+    const el = $("#ablBars");
+    if (!el.dataset.built) { el.innerHTML = `<h3 id="ablT"></h3>` + VAR.map(([k, l]) => `<div class="bar-row" style="grid-template-columns:11em minmax(0,1fr) 3.6em"><div class="lbl">${l}</div><div class="track" style="height:14px"><span class="ab" style="top:0;height:14px;width:0;background:${k === "existing" ? "var(--ex)" : k === "proposed_tuned" ? "var(--pr)" : "#5a636e"}"></span></div><div class="val"></div></div>`).join(""); el.dataset.built = "1"; }
+    $("#ablT").textContent = `${ablM}, SUMO ${ablS}, 10 seeds`;
+    const rows = el.querySelectorAll(".bar-row");
+    requestAnimationFrame(() => VAR.forEach(([k], i) => { rows[i].querySelector(".ab").style.width = (r[k] / mx * 100) + "%"; rows[i].querySelector(".val").textContent = r[k].toFixed(nd); }));
+  }
+  document.querySelectorAll("#ablSeg button").forEach((bt) => bt.onclick = () => { ablM = bt.dataset.m; ablation(); press(bt.parentNode, bt); });
+  document.querySelectorAll("#ablSc button").forEach((bt) => bt.onclick = () => { ablS = bt.dataset.s; ablation(); press(bt.parentNode, bt); });
+  ablation();
+  const tu = D.tuning, cands = tu.candidates.slice().sort((a, b2) => a.coll_plus_near - b2.coll_plus_near), tmax = Math.max(...cands.map((c) => c.coll_plus_near));
+  const nice = (id) => id === "existing" ? "Existing model" : id.replace(/^mc([\d.]+)_b([\d.]+)_m([\d.]+)$/, "conf $1, boost ×$2, margin ×$3");
+  $("#tuning").innerHTML = cands.map((c) => { const ch = c.candidate === tu.chosen.id, ex = c.candidate === "existing"; return `<div class="bar-row" style="grid-template-columns:minmax(10em,17em) minmax(0,1fr) 3em;padding:3px 0"><div class="lbl" style="${ch ? "color:var(--ink);font-weight:600" : ""}">${esc(nice(c.candidate))}${ch ? " (chosen)" : ""}</div><div style="height:10px;width:${c.coll_plus_near / tmax * 100}%;background:${ch ? "var(--pr)" : ex ? "var(--ex)" : "#4a525d"};border-radius:0 3px 3px 0"></div><div class="val">${c.coll_plus_near.toFixed(1)}</div></div>`; }).join("");
+
+  // ------------------------------------------------ detection + cost
+  const dm = [["det_precision", "Precision"], ["det_recall", "Recall"], ["det_f1", "F1"]];
+  barRows($("#detBars"), [["CARLA", "urban"], ["CARLA", "intersection"]].flatMap(([s, c]) => dm.map(([m, l]) => ({ label: `${l}, ${c}`, e: S(s, c, m).existing_mean, p: S(s, c, m).proposed_mean }))), 1, (v) => v.toFixed(2));
+  $("#costBars").innerHTML = [["planner_ms_per_decision", "Planner ms per decision", 1], ["style_ms_per_rider", "Style inference ms per rider", 2], ["loop_fps", "Simulation loop FPS", 0]].map(([m, l], i) => `<div class="panel"><h3>${l}</h3><div id="cb${i}"></div></div>`).join("");
+  [["planner_ms_per_decision", 1], ["style_ms_per_rider", 2], ["loop_fps", 0]].forEach(([m, nd], i) => {
+    const rows = ["urban", "intersection"].map((sc) => ({ label: sc[0].toUpperCase() + sc.slice(1), e: b(sc, "existing")[m], p: b(sc, "proposed")[m] }));
+    barRows($("#cb" + i), rows, Math.max(...rows.flatMap((r) => [r.e, r.p])) * 1.05, (v) => v.toFixed(nd));
+  });
+}
+
+if (window.STUDY) boot(window.STUDY);
+else fetch("data/data.json").then((r) => r.json()).then(boot).catch(() => { document.querySelector("#keys").textContent = "Data file could not be loaded."; });
+}
+</script>
+
+</body>
+</html>
