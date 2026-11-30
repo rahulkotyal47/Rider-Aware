@@ -33,3 +33,21 @@ The dashboard does not modify result data. Missing or malformed aggregate files 
 ## Interpretation
 
 The main experiment reports SUMO rider-level style accuracy around 0.39 → 0.64 and macro F1 around 0.20–0.22 → 0.46–0.47. Planning outcomes vary by simulator and scenario; the results do not establish that the proposed planner is safer. There are 10 SUMO seeds and 5 CARLA seeds per configuration. Style ground truth is simulator-injected, not real rider data. CARLA is SUMO-driven co-simulation. The proposed approach also adds runtime cost. These simulation results require real-world validation before conclusions about actual riders or road safety.
+
+## Hosting as a static site (Azure Storage)
+
+The dashboard can run without the Node server. `node dashboard/tools/export_static.js` writes `dist/`
+(gitignored): the page, the API responses as JSON (`api/data.json`, `api/trajectory/...`), the report,
+the confusion matrices and the presentation website. The server uses the same URLs, so `app.js` is
+identical in both modes.
+
+```
+az group create -n rider-aware-rg -l centralindia
+az storage account create -n <name> -g rider-aware-rg -l centralindia --sku Standard_LRS --kind StorageV2
+az storage blob service-properties update --account-name <name> --static-website --index-document index.html --404-document 404.html
+az storage blob upload-batch --account-name <name> -d '$web' -s dist --overwrite
+az storage blob upload-batch --account-name <name> -d '$web' -s media/runs --destination-path file/media/runs --overwrite
+az storage blob upload-batch --account-name <name> -d '$web' -s presentation/videos/full_runs --destination-path file/presentation/videos/full_runs --overwrite
+```
+
+The site is public to anyone with the link. Remove everything with `az group delete -n rider-aware-rg`.

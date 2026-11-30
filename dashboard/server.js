@@ -74,14 +74,15 @@ function payload() {
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.csv': 'text/csv; charset=utf-8', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 const server = http.createServer((req, res) => {
   let url; try { url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { res.writeHead(400).end('Bad request'); return; }
-  const query = new URL(req.url, 'http://localhost').searchParams;
-  if (url === '/api/trajectory') {
-    const sim = query.get('sim'), scenario = query.get('scenario'), condition = query.get('condition'), seed = query.get('seed');
+  // Paths match the static export (dashboard/tools/export_static.js), so the same app.js works on both.
+  const tm = /^\/api\/trajectory\/(\w+)\/(\w+)\/(\w+)\/(\d+)\.json$/.exec(url);
+  if (tm) {
+    const [, sim, scenario, condition, seed] = tm;
     if (!['SUMO', 'CARLA'].includes(sim) || !['urban', 'intersection'].includes(scenario) || !['existing', 'proposed'].includes(condition) || !/^\d+$/.test(seed || '')) { res.writeHead(400).end('{}'); return; }
     const body = JSON.stringify(trajectory(sim, scenario, condition, seed));
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(body); return;
   }
-  if (url === '/api/data') { try { const body = JSON.stringify(payload()); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); } catch (err) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Could not read experiment data', detail: err.message })); } return; }
+  if (url === '/api/data.json') { try { const body = JSON.stringify(payload()); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); } catch (err) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Could not read experiment data', detail: err.message })); } return; }
   const requested = url === '/' ? '/dashboard/index.html' : url.startsWith('/file/') ? url.slice(5) : `/dashboard${url}`;
   const target = path.resolve(ROOT, `.${requested}`);
   if (target !== ROOT && !target.startsWith(ROOT + path.sep)) { res.writeHead(404).end('Not found'); return; }

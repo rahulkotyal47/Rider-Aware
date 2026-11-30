@@ -3,3 +3,4 @@ presentation/videos/full_runs/
 node_modules/
 __pycache__/
 media/
+dist/
